@@ -19,6 +19,13 @@ video,canvas{width:100%;max-height:340px;object-fit:contain;background:#e8eef1;b
 .result{display:flex;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px}
 label{display:block;font-weight:600;margin:12px 0 6px}input[type=color]{width:70px;height:44px;border:0;background:none;vertical-align:middle}
 .notice{background:#fff7e8;border-left:4px solid #d88a16;padding:12px;border-radius:8px}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.garment{border:1px solid #dbe5e9;border-radius:12px;padding:12px}
+.garment .swatch{display:block;width:100%;height:42px;margin:6px 0}
+.garment button{font-size:.85rem;padding:8px 10px}
+.outfit{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:18px 0}
+.outfit-piece{min-height:75px;border-radius:10px;padding:10px 4px;display:flex;align-items:end;justify-content:center;color:white;text-shadow:0 1px 3px #000;font-weight:700;font-size:.75rem;border:1px solid #aab8bf}
+@media(max-width:420px){.outfit{grid-template-columns:repeat(2,1fr)}}
 footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 </style>
 </head>
@@ -37,15 +44,22 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <div class="result"><span id="swatch"></span><div><strong id="colorName">Aucune couleur analysée</strong><br><span id="hex" class="hint"></span></div></div>
 <p class="hint" id="cameraStatus" role="status">La caméra démarrera après votre autorisation.</p>
 </section>
-<section class="card">
-<h2>2. Mode habillement</h2>
-<p class="hint">Choisissez les couleurs de deux vêtements. DALTONIA vous aide à voir si elles se distinguent bien. Le conseil porte sur le contraste visuel, pas sur les règles de mode.</p>
-<label for="color1">Couleur du haut</label><input type="color" id="color1" value="#244a9b">
-<label for="color2">Couleur du bas</label><input type="color" id="color2" value="#f2d35c">
-<div class="result"><span id="clothSwatch1" class="swatch"></span><span id="clothSwatch2" class="swatch"></span></div>
-<button id="compare">Comparer les vêtements</button>
-<p id="comparison" role="status" aria-live="polite">Choisissez deux couleurs puis comparez-les.</p>
-<p class="hint">Astuce : vous pouvez utiliser la pipette de couleur de votre téléphone pour choisir une teinte proche de vos vêtements, ou analyser une photo avec la caméra plus haut.</p>
+<section class="card" id="wardrobe">
+<h2>2. MODE HABILLEMENT — Composer une tenue</h2>
+<p class="hint">Créez votre tenue pièce par pièce. DALTONIA affiche les vêtements ensemble et vous aide à repérer les couleurs qui se distinguent ou risquent de se confondre.</p>
+<div class="notice"><strong>Comment faire :</strong> choisissez une couleur pour chaque vêtement, puis appuyez sur « Conseiller ma tenue ». Vous pouvez reprendre la dernière couleur analysée par la caméra.</div>
+<div class="wardrobe-grid">
+<div class="garment"><label for="topColor">Haut (chemise, polo, tee-shirt)</label><input type="color" id="topColor" value="#244a9b"><span id="topPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="topColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="trouserColor">Pantalon / jupe</label><input type="color" id="trouserColor" value="#30343b"><span id="trouserPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="trouserColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="jacketColor">Veste / manteau (facultatif)</label><input type="color" id="jacketColor" value="#8a6546"><span id="jacketPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="jacketColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="shoeColor">Chaussures</label><input type="color" id="shoeColor" value="#242424"><span id="shoePreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="shoeColor">Utiliser la couleur caméra</button></div>
+</div>
+<div class="outfit" aria-label="Aperçu des couleurs de la tenue">
+<div id="outfitTop" class="outfit-piece">HAUT</div><div id="outfitJacket" class="outfit-piece">VESTE</div><div id="outfitBottom" class="outfit-piece">BAS</div><div id="outfitShoes" class="outfit-piece">CHAUSSURES</div>
+</div>
+<button id="compare">Conseiller ma tenue</button>
+<p id="comparison" role="status" aria-live="polite">Votre aperçu de tenue s’actualise lorsque vous changez une couleur.</p>
+<p class="hint">Les conseils portent sur la distinction visuelle des couleurs, pas sur les tendances ou les règles de mode. Le rendu dépend de l’écran et de la lumière.</p>
 </section>
 <section class="card">
 <h2>À propos de la santé</h2>
@@ -91,20 +105,29 @@ document.getElementById('photo').onchange=e=>{
  img.src=url;
 };
 function luminance(hex){const vals=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*vals[0]+.7152*vals[1]+.0722*vals[2]}
+const wardrobeIds=['topColor','trouserColor','jacketColor','shoeColor'];
+let lastAnalyzedHex=null;
 function updateClothing(){
- const a=document.getElementById('color1').value,b=document.getElementById('color2').value;
- document.getElementById('clothSwatch1').style.background=a;
- document.getElementById('clothSwatch2').style.background=b;
- const parse=h=>h.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));
- const rgbA=parse(a),rgbB=parse(b);
- const l1=luminance(a),l2=luminance(b),ratio=(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);
- const nameA=colorLabel(...rgbA),nameB=colorLabel(...rgbB);
- let advice=ratio>=4.5?'Contraste marqué : les deux vêtements devraient être assez faciles à distinguer.':ratio>=2.5?'Contraste moyen : les deux vêtements peuvent se ressembler selon la lumière.':'Contraste faible : choisissez si possible une autre teinte pour mieux distinguer les vêtements.';
- document.getElementById('comparison').textContent=nameA+' et '+nameB+'. '+advice+' Vérifiez toujours le résultat à la lumière du jour.';
+ const colors=wardrobeIds.map(id=>document.getElementById(id).value);
+ const previewIds=['topPreview','trouserPreview','jacketPreview','shoePreview'];
+ previewIds.forEach((id,i)=>document.getElementById(id).style.background=colors[i]);
+ ['outfitTop','outfitBottom','outfitJacket','outfitShoes'].forEach((id,i)=>{const map=[0,1,2,3][i];document.getElementById(id).style.background=colors[map]});
+ const labels=['Haut','bas','veste','chaussures'];
+ const pairs=[];
+ for(let i=0;i<colors.length;i++)for(let j=i+1;j<colors.length;j++){
+  const ratio=(Math.max(luminance(colors[i]),luminance(colors[j]))+.05)/(Math.min(luminance(colors[i]),luminance(colors[j]))+.05);
+  pairs.push({i,j,ratio});
+ }
+ const weak=pairs.filter(p=>p.ratio<2.5);
+ const moderate=pairs.filter(p=>p.ratio>=2.5&&p.ratio<4.5);
+ let advice=weak.length?'Certaines pièces ont un contraste faible : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez une teinte plus claire ou plus foncée.':moderate.length?'La tenue présente quelques contrastes moyens. Vérifiez que les pièces restent faciles à distinguer en lumière naturelle.':'Les pièces choisies présentent de bons écarts de luminosité : la tenue devrait être plus facile à distinguer.';
+ document.getElementById('comparison').textContent=advice+' Les couleurs sont comparées selon leur luminosité, pas selon vos goûts ni les codes de la mode.';
 }
+wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',updateClothing));
+document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing()}));
 document.getElementById('compare').onclick=updateClothing;
-document.getElementById('color1').oninput=updateClothing;
-document.getElementById('color2').oninput=updateClothing;
+const originalShowColor=showColor;
+showColor=function(r,g,b){originalShowColor(r,g,b);lastAnalyzedHex=document.getElementById('hex').textContent.toLowerCase()};
 updateClothing();
 </script>
 </body>
