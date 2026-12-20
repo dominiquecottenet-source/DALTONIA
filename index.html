@@ -15,6 +15,7 @@ button,.button{border:0;border-radius:10px;padding:12px 16px;background:#176b87;
 button.secondary{background:#e5eef2;color:#153b50}button:focus-visible,input:focus-visible{outline:3px solid #e6a23c;outline-offset:2px}
 video,canvas{width:100%;max-height:340px;object-fit:contain;background:#e8eef1;border-radius:12px;margin-top:12px}
 #swatch{width:76px;height:76px;border-radius:12px;border:1px solid #aab8bf;display:inline-block;vertical-align:middle;margin-right:12px;background:#ddd}
+.swatch{width:76px;height:76px;border-radius:12px;border:1px solid #aab8bf;display:inline-block}
 .result{display:flex;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px}
 label{display:block;font-weight:600;margin:12px 0 6px}input[type=color]{width:70px;height:44px;border:0;background:none;vertical-align:middle}
 .notice{background:#fff7e8;border-left:4px solid #d88a16;padding:12px;border-radius:8px}
@@ -37,12 +38,14 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <p class="hint" id="cameraStatus" role="status">La caméra démarrera après votre autorisation.</p>
 </section>
 <section class="card">
-<h2>2. Associer les couleurs des vêtements</h2>
-<p class="hint">Choisissez deux couleurs pour obtenir un conseil simple sur leur contraste.</p>
-<label for="color1">Première couleur</label><input type="color" id="color1" value="#244a9b">
-<label for="color2">Deuxième couleur</label><input type="color" id="color2" value="#f2d35c">
-<button id="compare">Comparer</button>
-<p id="comparison" role="status">Sélectionnez vos couleurs puis comparez-les.</p>
+<h2>2. Mode habillement</h2>
+<p class="hint">Choisissez les couleurs de deux vêtements. DALTONIA vous aide à voir si elles se distinguent bien. Le conseil porte sur le contraste visuel, pas sur les règles de mode.</p>
+<label for="color1">Couleur du haut</label><input type="color" id="color1" value="#244a9b">
+<label for="color2">Couleur du bas</label><input type="color" id="color2" value="#f2d35c">
+<div class="result"><span id="clothSwatch1" class="swatch"></span><span id="clothSwatch2" class="swatch"></span></div>
+<button id="compare">Comparer les vêtements</button>
+<p id="comparison" role="status" aria-live="polite">Choisissez deux couleurs puis comparez-les.</p>
+<p class="hint">Astuce : vous pouvez utiliser la pipette de couleur de votre téléphone pour choisir une teinte proche de vos vêtements, ou analyser une photo avec la caméra plus haut.</p>
 </section>
 <section class="card">
 <h2>À propos de la santé</h2>
@@ -88,11 +91,21 @@ document.getElementById('photo').onchange=e=>{
  img.src=url;
 };
 function luminance(hex){const vals=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*vals[0]+.7152*vals[1]+.0722*vals[2]}
-document.getElementById('compare').onclick=()=>{
+function updateClothing(){
  const a=document.getElementById('color1').value,b=document.getElementById('color2').value;
+ document.getElementById('clothSwatch1').style.background=a;
+ document.getElementById('clothSwatch2').style.background=b;
+ const parse=h=>h.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));
+ const rgbA=parse(a),rgbB=parse(b);
  const l1=luminance(a),l2=luminance(b),ratio=(Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);
- document.getElementById('comparison').textContent=ratio>=4.5?'Contraste marqué entre ces deux couleurs.':ratio>=2.5?'Contraste moyen : vérifiez que les vêtements restent faciles à distinguer.':'Contraste faible : ces couleurs peuvent être difficiles à distinguer ensemble.';
-};
+ const nameA=colorLabel(...rgbA),nameB=colorLabel(...rgbB);
+ let advice=ratio>=4.5?'Contraste marqué : les deux vêtements devraient être assez faciles à distinguer.':ratio>=2.5?'Contraste moyen : les deux vêtements peuvent se ressembler selon la lumière.':'Contraste faible : choisissez si possible une autre teinte pour mieux distinguer les vêtements.';
+ document.getElementById('comparison').textContent=nameA+' et '+nameB+'. '+advice+' Vérifiez toujours le résultat à la lumière du jour.';
+}
+document.getElementById('compare').onclick=updateClothing;
+document.getElementById('color1').oninput=updateClothing;
+document.getElementById('color2').oninput=updateClothing;
+updateClothing();
 </script>
 </body>
 </html>
