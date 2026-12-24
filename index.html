@@ -105,6 +105,19 @@ document.getElementById('photo').onchange=e=>{
  img.src=url;
 };
 function luminance(hex){const vals=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*vals[0]+.7152*vals[1]+.0722*vals[2]}
+function rgbToLab(hex){
+ const rgb=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+ const x=(rgb[0]*.4124+rgb[1]*.3576+rgb[2]*.1805)/.95047;
+ const y=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722);
+ const z=(rgb[0]*.0193+rgb[1]*.1192+rgb[2]*.9505)/1.08883;
+ const f=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;
+ const fx=f(x),fy=f(y),fz=f(z);
+ return [116*fy-16,500*(fx-fy),200*(fy-fz)];
+}
+function colorDifference(a,b){
+ const A=rgbToLab(a),B=rgbToLab(b);
+ return Math.sqrt(A.reduce((sum,v,i)=>sum+(v-B[i])**2,0));
+}
 const wardrobeIds=['topColor','trouserColor','jacketColor','shoeColor'];
 let lastAnalyzedHex=null;
 function updateClothing(){
@@ -118,13 +131,12 @@ function updateClothing(){
  const labels=['Haut','bas','veste','chaussures'];
  const pairs=[];
  for(let i=0;i<colors.length;i++)for(let j=i+1;j<colors.length;j++){
-  const ratio=(Math.max(luminance(colors[i]),luminance(colors[j]))+.05)/(Math.min(luminance(colors[i]),luminance(colors[j]))+.05);
-  pairs.push({i,j,ratio});
+  pairs.push({i,j,difference:colorDifference(colors[i],colors[j])});
  }
- const weak=pairs.filter(p=>p.ratio<2.5);
- const moderate=pairs.filter(p=>p.ratio>=2.5&&p.ratio<4.5);
- let advice=weak.length?'Certaines pièces ont un contraste faible : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez une teinte plus claire ou plus foncée.':moderate.length?'La tenue présente quelques contrastes moyens. Vérifiez que les pièces restent faciles à distinguer en lumière naturelle.':'Les pièces choisies présentent de bons écarts de luminosité : la tenue devrait être plus facile à distinguer.';
- document.getElementById('comparison').textContent=advice+' Les couleurs sont comparées selon leur luminosité, pas selon vos goûts ni les codes de la mode.';
+ const weak=pairs.filter(p=>p.difference<10);
+ const moderate=pairs.filter(p=>p.difference>=10&&p.difference<25);
+ let advice=weak.length?'Attention : ces couleurs sont très proches et peuvent être difficiles à distinguer : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez de changer l’une des deux couleurs.':moderate.length?'Certaines associations ont une différence de couleur modérée : '+moderate.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Vérifiez-les à la lumière du jour.':'Les couleurs des pièces sont assez différentes selon cette comparaison. Vérifiez tout de même le rendu réel de la tenue.';
+ document.getElementById('comparison').textContent=advice+' La comparaison utilise une différence colorimétrique générale (Lab). Elle ne simule pas encore votre type précis de daltonisme et ne remplace pas un essai en conditions réelles.';
 }
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',updateClothing));
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing()}));
