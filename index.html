@@ -59,6 +59,10 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <div id="outfitTop" class="outfit-piece">HAUT</div><div id="outfitJacket" class="outfit-piece">VESTE</div><div id="outfitBottom" class="outfit-piece">BAS</div><div id="outfitShoes" class="outfit-piece">CHAUSSURES</div>
 </div>
 <button id="compare">Conseiller ma tenue</button>
+<button id="saveOutfit" class="secondary" type="button">Mémoriser ma tenue sur cet appareil</button>
+<button id="loadOutfit" class="secondary" type="button">Retrouver ma tenue</button>
+<button id="resetOutfit" class="secondary" type="button">Réinitialiser</button>
+<p id="saveStatus" class="hint" role="status" aria-live="polite">Vos tenues restent enregistrées uniquement dans ce navigateur, sur cet appareil.</p>
 <p id="comparison" role="status" aria-live="polite">Votre aperçu de tenue s’actualise lorsque vous changez une couleur.</p>
 <p class="hint">Les conseils portent sur la distinction visuelle des couleurs, pas sur les tendances ou les règles de mode. Le rendu dépend de l’écran et de la lumière.</p>
 </section>
@@ -222,6 +226,30 @@ function updateClothing(){
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing();updateVisionPreview()}));
 document.getElementById('compare').onclick=updateClothing;
+const outfitStorageKey='daltonia-saved-outfit-v1';
+const outfitDefaults={topColor:'#244a9b',trouserColor:'#30343b',jacketColor:'#8a6546',shoeColor:'#242424'};
+document.getElementById('saveOutfit').addEventListener('click',()=>{
+ try{
+  const outfit={};wardrobeIds.forEach(id=>outfit[id]=document.getElementById(id).value);
+  localStorage.setItem(outfitStorageKey,JSON.stringify(outfit));
+  document.getElementById('saveStatus').textContent='Votre tenue a été mémorisée sur cet appareil.';
+ }catch(e){document.getElementById('saveStatus').textContent='Enregistrement indisponible dans ce navigateur. Vos couleurs restent visibles à l’écran.'}
+});
+document.getElementById('loadOutfit').addEventListener('click',()=>{
+ try{
+  const raw=localStorage.getItem(outfitStorageKey);
+  if(!raw){document.getElementById('saveStatus').textContent='Aucune tenue mémorisée sur cet appareil pour le moment.';return}
+  const outfit=JSON.parse(raw);
+  wardrobeIds.forEach(id=>{if(typeof outfit[id]==='string'&&/^#[0-9a-f]{6}$/i.test(outfit[id]))document.getElementById(id).value=outfit[id]});
+  updateClothing();updateVisionPreview();
+  document.getElementById('saveStatus').textContent='Votre dernière tenue mémorisée a été retrouvée.';
+ }catch(e){document.getElementById('saveStatus').textContent='Impossible de retrouver la tenue mémorisée.'}
+});
+document.getElementById('resetOutfit').addEventListener('click',()=>{
+ wardrobeIds.forEach(id=>document.getElementById(id).value=outfitDefaults[id]);
+ updateClothing();updateVisionPreview();
+ document.getElementById('saveStatus').textContent='Les couleurs de la tenue ont été réinitialisées. La tenue mémorisée n’a pas été effacée.';
+});
 const originalShowColor=showColor;
 showColor=function(r,g,b){originalShowColor(r,g,b);lastAnalyzedHex=document.getElementById('hex').textContent.toLowerCase()};
 updateClothing();
