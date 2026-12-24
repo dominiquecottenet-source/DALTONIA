@@ -400,17 +400,29 @@ function updateClothing(){
  if(!weak.length){
   suggestions.textContent='Aucune association très proche détectée pour le moment. Les résultats restent indicatifs : vérifiez toujours votre tenue en lumière naturelle.';
  }else{
-  weak.forEach(pair=>{
-   const targetId=wardrobeIds[pair.j],targetName=labels[pair.j];
-   const replacementColor=luminance(colors[pair.i])>.45?'#263238':'#F4E8C1';
-   const replacementName=replacementColor==='#263238'?'anthracite':'crème clair';
+  const palette=[
+   {hex:'#17212B',name:'bleu nuit'},{hex:'#F4E8C1',name:'crème clair'},
+   {hex:'#B64035',name:'rouge brique'},{hex:'#176B55',name:'vert profond'},
+   {hex:'#E2A52B',name:'jaune doré'},{hex:'#604080',name:'violet'},
+   {hex:'#D889A6',name:'rose'},{hex:'#168C9B',name:'turquoise'},
+   {hex:'#8A6546',name:'marron'}
+  ];
+  [...new Set(weak.map(pair=>pair.j))].forEach(targetIndex=>{
+   const targetId=wardrobeIds[targetIndex],targetName=labels[targetIndex];
+   const others=colors.filter((_,index)=>index!==targetIndex);
+   const ranked=palette
+    .filter(candidate=>candidate.hex.toLowerCase()!==colors[targetIndex].toLowerCase())
+    .map(candidate=>({...candidate,score:Math.min(...others.map(other=>colorDifference(candidate.hex,other)))}))
+    .sort((a,b)=>b.score-a.score);
+   const choice=ranked[0];
+   if(!choice)return;
    const item=document.createElement('div');item.className='suggestion-item';
    const description=document.createElement('span');
-   description.textContent=targetName+' : essayez '+replacementName+' pour créer une différence de luminosité plus marquée avec le/la '+labels[pair.i]+'.';
+   description.textContent=targetName+' : essayez '+choice.name+' ('+choice.hex+') ; cette proposition cherche à mieux distinguer cette pièce des autres couleurs de la tenue.';
    const apply=document.createElement('button');apply.type='button';apply.className='secondary';
-   apply.textContent='Essayer '+replacementName;
+   apply.textContent='Essayer '+choice.name;
    apply.onclick=()=>{
-    document.getElementById(targetId).value=replacementColor;
+    document.getElementById(targetId).value=choice.hex;
     updateClothing();updateVisionPreview();
    };
    item.append(description,apply);suggestions.append(item);
