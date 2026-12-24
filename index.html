@@ -461,6 +461,7 @@ function updateClothing(){
  }
 }
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
+document.getElementById('stylePreference').addEventListener('change',updateClothing);
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing();updateVisionPreview()}));
 document.getElementById('compare').onclick=updateClothing;
 const outfitStorageKey='daltonia-saved-outfit-v1';
