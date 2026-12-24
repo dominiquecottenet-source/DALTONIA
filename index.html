@@ -49,10 +49,10 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <p class="hint">Créez votre tenue pièce par pièce. DALTONIA affiche les vêtements ensemble et vous aide à repérer les couleurs qui se distinguent ou risquent de se confondre.</p>
 <div class="notice"><strong>Comment faire :</strong> choisissez une couleur pour chaque vêtement, puis appuyez sur « Conseiller ma tenue ». Vous pouvez reprendre la dernière couleur analysée par la caméra.</div>
 <div class="wardrobe-grid">
-<div class="garment"><label for="topColor">Haut (chemise, polo, tee-shirt)</label><input type="color" id="topColor" value="#244a9b"><span id="topPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="topColor">Utiliser la couleur caméra</button></div>
-<div class="garment"><label for="trouserColor">Pantalon / jupe</label><input type="color" id="trouserColor" value="#30343b"><span id="trouserPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="trouserColor">Utiliser la couleur caméra</button></div>
-<div class="garment"><label for="jacketColor">Veste / manteau (facultatif)</label><input type="color" id="jacketColor" value="#8a6546"><span id="jacketPreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="jacketColor">Utiliser la couleur caméra</button></div>
-<div class="garment"><label for="shoeColor">Chaussures</label><input type="color" id="shoeColor" value="#242424"><span id="shoePreview" class="swatch"></span><button type="button" class="secondary use-camera" data-target="shoeColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="topColor">Haut (chemise, polo, tee-shirt)</label><input type="color" id="topColor" value="#244a9b"><span id="topPreview" class="swatch"></span><p class="hint" id="topName">Bleu — #244A9B</p><button type="button" class="secondary use-camera" data-target="topColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="trouserColor">Pantalon / jupe</label><input type="color" id="trouserColor" value="#30343b"><span id="trouserPreview" class="swatch"></span><p class="hint" id="trouserName">Gris foncé — #30343B</p><button type="button" class="secondary use-camera" data-target="trouserColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="jacketColor">Veste / manteau (facultatif)</label><input type="color" id="jacketColor" value="#8a6546"><span id="jacketPreview" class="swatch"></span><p class="hint" id="jacketName">Marron — #8A6546</p><button type="button" class="secondary use-camera" data-target="jacketColor">Utiliser la couleur caméra</button></div>
+<div class="garment"><label for="shoeColor">Chaussures</label><input type="color" id="shoeColor" value="#242424"><span id="shoePreview" class="swatch"></span><p class="hint" id="shoeName">Noir — #242424</p><button type="button" class="secondary use-camera" data-target="shoeColor">Utiliser la couleur caméra</button></div>
 </div>
 <div class="outfit" aria-label="Aperçu des couleurs de la tenue">
 <div id="outfitTop" class="outfit-piece">HAUT</div><div id="outfitJacket" class="outfit-piece">VESTE</div><div id="outfitBottom" class="outfit-piece">BAS</div><div id="outfitShoes" class="outfit-piece">CHAUSSURES</div>
@@ -110,8 +110,11 @@ let lastAnalyzedHex=null;
 function updateClothing(){
  const colors=wardrobeIds.map(id=>document.getElementById(id).value);
  const previewIds=['topPreview','trouserPreview','jacketPreview','shoePreview'];
+ const nameIds=['topName','trouserName','jacketName','shoeName'];
+ const garmentNames=['Haut','Pantalon / jupe','Veste / manteau','Chaussures'];
  previewIds.forEach((id,i)=>document.getElementById(id).style.background=colors[i]);
- ['outfitTop','outfitBottom','outfitJacket','outfitShoes'].forEach((id,i)=>{const map=[0,1,2,3][i];document.getElementById(id).style.background=colors[map]});
+ nameIds.forEach((id,i)=>{const rgb=colors[i].match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));document.getElementById(id).textContent=colorLabel(...rgb)+' — '+colors[i].toUpperCase()});
+ ['outfitTop','outfitBottom','outfitJacket','outfitShoes'].forEach((id,i)=>{const map=[0,1,2,3][i],piece=document.getElementById(id);piece.style.background=colors[map];piece.style.color=luminance(colors[map])>.42?'#17232b':'#ffffff';piece.style.textShadow=luminance(colors[map])>.42?'none':'0 1px 3px #000'});
  const labels=['Haut','bas','veste','chaussures'];
  const pairs=[];
  for(let i=0;i<colors.length;i++)for(let j=i+1;j<colors.length;j++){
