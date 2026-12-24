@@ -414,18 +414,25 @@ function updateClothing(){
     .filter(candidate=>candidate.hex.toLowerCase()!==colors[targetIndex].toLowerCase())
     .map(candidate=>({...candidate,score:Math.min(...others.map(other=>colorDifference(candidate.hex,other)))}))
     .sort((a,b)=>b.score-a.score);
-   const choice=ranked[0];
-   if(!choice)return;
+   if(!ranked.length)return;
    const item=document.createElement('div');item.className='suggestion-item';
    const description=document.createElement('span');
-   description.textContent=targetName+' : essayez '+choice.name+' ('+choice.hex+') ; cette proposition cherche à mieux distinguer cette pièce des autres couleurs de la tenue.';
-   const apply=document.createElement('button');apply.type='button';apply.className='secondary';
-   apply.textContent='Essayer '+choice.name;
-   apply.onclick=()=>{
-    document.getElementById(targetId).value=choice.hex;
-    updateClothing();updateVisionPreview();
-   };
-   item.append(description,apply);suggestions.append(item);
+   description.textContent=targetName+' : voici trois alternatives classées selon leur différence avec les autres pièces de la tenue. Choisissez celle que vous préférez.';
+   item.append(description);
+   ranked.slice(0,3).forEach(choice=>{
+    const option=document.createElement('div');
+    option.style.display='flex';option.style.alignItems='center';option.style.gap='9px';option.style.flexWrap='wrap';
+    const chip=document.createElement('span');
+    chip.style.cssText='display:inline-block;width:25px;height:25px;border:1px solid #87949b;border-radius:6px;background:'+choice.hex;
+    const apply=document.createElement('button');apply.type='button';apply.className='secondary';
+    apply.textContent='Essayer '+choice.name+' · '+choice.hex;
+    apply.onclick=()=>{
+     document.getElementById(targetId).value=choice.hex;
+     updateClothing();updateVisionPreview();
+    };
+    option.append(chip,apply);item.append(option);
+   });
+   suggestions.append(item);
   });
  }
 }
