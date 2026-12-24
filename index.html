@@ -18,6 +18,9 @@ video,canvas{width:100%;max-height:340px;object-fit:contain;background:#e8eef1;b
 .swatch{width:76px;height:76px;border-radius:12px;border:1px solid #aab8bf;display:inline-block}
 .result{display:flex;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px}
 .history-panel{margin-top:16px;padding:14px;border:1px solid #dbe5e9;border-radius:12px}
+.suggestion-item{padding:10px 0;border-bottom:1px solid #e3eaed}
+.suggestion-item:last-child{border-bottom:0}
+.suggestion-item button{display:block;margin-top:7px}
 .history-list{display:grid;gap:8px;margin:10px 0}
 .history-entry{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #e3eaed;border-radius:9px}
 .history-chip{width:38px;height:38px;border:1px solid #aab8bf;border-radius:8px;flex:0 0 auto}
@@ -82,6 +85,10 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <button id="resetOutfit" class="secondary" type="button">Réinitialiser</button>
 <p id="saveStatus" class="hint" role="status" aria-live="polite">Vos tenues restent enregistrées uniquement dans ce navigateur, sur cet appareil.</p>
 <p id="comparison" role="status" aria-live="polite">Votre aperçu de tenue s’actualise lorsque vous changez une couleur.</p>
+<div class="history-panel" id="suggestionPanel">
+<strong>Suggestions pour mieux distinguer les vêtements</strong>
+<div id="outfitSuggestions" class="hint" aria-live="polite">Les propositions apparaîtront après l’analyse de votre tenue.</div>
+</div>
 <p class="hint">Les conseils portent sur la distinction visuelle des couleurs, pas sur les tendances ou les règles de mode. Le rendu dépend de l’écran et de la lumière.</p>
 </section>
 <section class="card" id="vision-mode">
@@ -342,6 +349,27 @@ function updateClothing(){
  const moderate=pairs.filter(p=>p.difference>=10&&p.difference<25);
  let advice=weak.length?'Attention : ces couleurs sont très proches et peuvent être difficiles à distinguer : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez de changer l’une des deux couleurs.':moderate.length?'Certaines associations ont une différence de couleur modérée : '+moderate.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Vérifiez-les à la lumière du jour.':'Les couleurs des pièces sont assez différentes selon cette comparaison. Vérifiez tout de même le rendu réel de la tenue.';
  document.getElementById('comparison').textContent=advice+' La comparaison colorimétrique (Lab) porte sur les couleurs simulées pour le type sélectionné. Cette simulation reste approximative et ne remplace pas un essai en conditions réelles.';
+ const suggestions=document.getElementById('outfitSuggestions');
+ suggestions.innerHTML='';
+ if(!weak.length){
+  suggestions.textContent='Aucune association très proche détectée pour le moment. Les résultats restent indicatifs : vérifiez toujours votre tenue en lumière naturelle.';
+ }else{
+  weak.forEach(pair=>{
+   const targetId=wardrobeIds[pair.j],targetName=labels[pair.j];
+   const replacementColor=luminance(colors[pair.i])>.45?'#263238':'#F4E8C1';
+   const replacementName=replacementColor==='#263238'?'anthracite':'crème clair';
+   const item=document.createElement('div');item.className='suggestion-item';
+   const description=document.createElement('span');
+   description.textContent=targetName+' : essayez '+replacementName+' pour créer une différence de luminosité plus marquée avec le/la '+labels[pair.i]+'.';
+   const apply=document.createElement('button');apply.type='button';apply.className='secondary';
+   apply.textContent='Essayer '+replacementName;
+   apply.onclick=()=>{
+    document.getElementById(targetId).value=replacementColor;
+    updateClothing();updateVisionPreview();
+   };
+   item.append(description,apply);suggestions.append(item);
+  });
+ }
 }
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing();updateVisionPreview()}));
