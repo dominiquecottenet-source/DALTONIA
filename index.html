@@ -362,7 +362,9 @@ function updateVisionPreview(){
  previews.forEach((id,i)=>{
   const color=simulateColor(document.getElementById(ids[i]).value,type),el=document.getElementById(id);
   el.style.background=color;el.style.color=luminance(color)>.42?'#17232b':'#fff';el.style.textShadow=luminance(color)>.42?'none':'0 1px 3px #000';
-  el.textContent=['HAUT','VESTE','BAS','CHAUSSURES'][i]+' · '+color.toUpperCase();
+  const names=['HAUT','VESTE','BAS','CHAUSSURES'];
+  const rgb=color.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));
+  el.textContent=names[i]+' · '+colorLabel(...rgb)+' · '+color.toUpperCase();
   el.classList.toggle('strong-marker',document.getElementById('strongMarkers').checked);
  });
  const explanations={
@@ -383,7 +385,7 @@ function updateClothing(){
  const garmentNames=['Haut','Pantalon / jupe','Veste / manteau','Chaussures'];
  previewIds.forEach((id,i)=>document.getElementById(id).style.background=colors[i]);
  nameIds.forEach((id,i)=>{const rgb=colors[i].match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));document.getElementById(id).textContent=colorLabel(...rgb)+' — '+colors[i].toUpperCase()});
- ['outfitTop','outfitBottom','outfitJacket','outfitShoes'].forEach((id,i)=>{const map=[0,1,2,3][i],piece=document.getElementById(id);piece.style.background=colors[map];piece.style.color=luminance(colors[map])>.42?'#17232b':'#ffffff';piece.style.textShadow=luminance(colors[map])>.42?'none':'0 1px 3px #000'});
+ ['outfitTop','outfitBottom','outfitJacket','outfitShoes'].forEach((id,i)=>{const map=[0,1,2,3][i],piece=document.getElementById(id),rgb=colors[map].match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));piece.style.background=colors[map];piece.style.color=luminance(colors[map])>.42?'#17232b':'#ffffff';piece.style.textShadow=luminance(colors[map])>.42?'none':'0 1px 3px #000';piece.textContent=['HAUT','BAS','VESTE','CHAUSSURES'][i]+' · '+colorLabel(...rgb)+' · '+colors[map].toUpperCase()});
  const labels=['Haut','bas','veste','chaussures'];
  const pairs=[];
  for(let i=0;i<colors.length;i++)for(let j=i+1;j<colors.length;j++){
