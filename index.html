@@ -35,7 +35,7 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <main>
 <section class="card">
 <h2>1. Identifier une couleur</h2>
-<p class="hint">Pointez la caméra vers une couleur ou choisissez une photo. L’identification est indicative : l’éclairage et l’écran peuvent modifier le résultat.</p>
+<p class="hint">Pointez la caméra vers une couleur ou choisissez une photo. DALTONIA analyse une petite zone au centre de l’image. L’identification est indicative : l’éclairage et l’écran peuvent modifier le résultat.</p>
 <button id="start">Activer la caméra</button>
 <button id="stop" class="secondary">Arrêter</button>
 <label class="button" for="photo">Choisir une photo</label><input id="photo" type="file" accept="image/*" capture="environment" hidden>
@@ -96,6 +96,14 @@ document.getElementById('start').onclick=async()=>{
 };
 function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;status.textContent='Caméra arrêtée.'}
 document.getElementById('stop').onclick=stopCamera;
+function averageCenterColor(width,height){
+ const size=Math.max(5,Math.min(25,Math.floor(Math.min(width,height)*.04)));
+ const x=Math.max(0,Math.floor(width/2-size/2)),y=Math.max(0,Math.floor(height/2-size/2));
+ const data=ctx.getImageData(x,y,Math.min(size,width-x),Math.min(size,height-y)).data;
+ let red=0,green=0,blue=0,count=0;
+ for(let i=0;i<data.length;i+=4){if(data[i+3]<128)continue;red+=data[i];green+=data[i+1];blue+=data[i+2];count++}
+ return count?[Math.round(red/count),Math.round(green/count),Math.round(blue/count)]:[0,0,0];
+}
 function showColor(r,g,b){
  const hex='#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
  document.getElementById('swatch').style.background=hex;
@@ -115,11 +123,11 @@ function colorLabel(r,g,b){
 document.getElementById('sample').onclick=()=>{
  if(!video.videoWidth){status.textContent='Activez la caméra ou choisissez une photo avant l’analyse.';return}
  canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);
- const x=Math.floor(canvas.width/2),y=Math.floor(canvas.height/2),d=ctx.getImageData(x,y,1,1).data;showColor(d[0],d[1],d[2]);
+ const d=averageCenterColor(canvas.width,canvas.height);showColor(d[0],d[1],d[2]);
 };
 document.getElementById('photo').onchange=e=>{
  const file=e.target.files[0];if(!file)return;const img=new Image(),url=URL.createObjectURL(file);
- img.onload=()=>{canvas.width=img.width;canvas.height=img.height;ctx.drawImage(img,0,0);const d=ctx.getImageData(Math.floor(img.width/2),Math.floor(img.height/2),1,1).data;showColor(d[0],d[1],d[2]);status.textContent='Photo analysée au centre de l’image.';URL.revokeObjectURL(url)};
+ img.onload=()=>{canvas.width=img.width;canvas.height=img.height;ctx.drawImage(img,0,0);const d=averageCenterColor(img.width,img.height);showColor(d[0],d[1],d[2]);status.textContent='Photo analysée dans une petite zone au centre de l’image.';URL.revokeObjectURL(url)};
  img.src=url;
 };
 function luminance(hex){const vals=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*vals[0]+.7152*vals[1]+.0722*vals[2]}
