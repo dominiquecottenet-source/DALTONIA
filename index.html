@@ -42,6 +42,8 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <div class="camera-frame"><video id="video" autoplay playsinline muted></video><div class="target-guide" aria-hidden="true"></div></div>
 <canvas id="canvas" hidden></canvas>
 <div><button id="sample">Analyser la couleur au centre</button><button id="liveAnalyze" class="secondary" type="button">Démarrer l’analyse en direct</button></div>
+<div><button id="voiceToggle" class="secondary" type="button" aria-pressed="false">Activer les annonces vocales</button></div>
+<p class="hint" id="voiceStatus" role="status" aria-live="polite">Les annonces vocales sont désactivées.</p>
 <div class="result"><span id="swatch"></span><div><strong id="colorName">Aucune couleur analysée</strong><br><span id="hex" class="hint"></span></div></div>
 <p class="hint" id="cameraStatus" role="status">La caméra démarrera après votre autorisation.</p>
 </section>
@@ -112,7 +114,40 @@ function showColor(r,g,b){
  const hex='#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
  document.getElementById('swatch').style.background=hex;
  document.getElementById('hex').textContent=hex;
- document.getElementById('colorName').textContent=colorLabel(r,g,b);
+ const label=colorLabel(r,g,b);
+ document.getElementById('colorName').textContent=label;
+ announceColor(label);
+}
+let voiceEnabled=false,lastSpokenLabel='',lastSpokenAt=0;
+function announceColor(label){
+ if(!voiceEnabled||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ const now=Date.now();
+ if(label===lastSpokenLabel||now-lastSpokenAt<3500)return;
+ lastSpokenLabel=label;lastSpokenAt=now;
+ window.speechSynthesis.cancel();
+ const message=new SpeechSynthesisUtterance('Couleur estimée : '+label);
+ message.lang='fr-FR';message.rate=0.95;
+ window.speechSynthesis.speak(message);
+}
+document.getElementById('voiceToggle').onclick=()=>{
+ const voiceStatus=document.getElementById('voiceStatus');
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
+  voiceStatus.textContent='Les annonces vocales ne sont pas prises en charge par ce navigateur.';
+  return;
+ }
+ voiceEnabled=!voiceEnabled;
+ const button=document.getElementById('voiceToggle');
+ button.textContent=voiceEnabled?'Désactiver les annonces vocales':'Activer les annonces vocales';
+ button.setAttribute('aria-pressed',String(voiceEnabled));
+ if(voiceEnabled){
+  lastSpokenLabel='';lastSpokenAt=0;
+  voiceStatus.textContent='Annonces vocales activées. DALTONIA annoncera les changements de couleur.';
+  const welcome=new SpeechSynthesisUtterance('Annonces vocales activées.');
+  welcome.lang='fr-FR';window.speechSynthesis.cancel();window.speechSynthesis.speak(welcome);
+ }else{
+  window.speechSynthesis.cancel();
+  voiceStatus.textContent='Les annonces vocales sont désactivées.';
+ }
 }
 function colorLabel(r,g,b){
  const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;
