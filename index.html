@@ -41,7 +41,7 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <label class="button" for="photo">Choisir une photo</label><input id="photo" type="file" accept="image/*" capture="environment" hidden>
 <div class="camera-frame"><video id="video" autoplay playsinline muted></video><div class="target-guide" aria-hidden="true"></div></div>
 <canvas id="canvas" hidden></canvas>
-<div><button id="sample">Analyser la couleur au centre</button></div>
+<div><button id="sample">Analyser la couleur au centre</button><button id="liveAnalyze" class="secondary" type="button">Démarrer l’analyse en direct</button></div>
 <div class="result"><span id="swatch"></span><div><strong id="colorName">Aucune couleur analysée</strong><br><span id="hex" class="hint"></span></div></div>
 <p class="hint" id="cameraStatus" role="status">La caméra démarrera après votre autorisation.</p>
 </section>
@@ -98,7 +98,7 @@ document.getElementById('start').onclick=async()=>{
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;status.textContent='Caméra activée. Placez la couleur au centre de l’image.'}
  catch(e){status.textContent='Accès caméra refusé ou indisponible. Vous pouvez choisir une photo.'}
 };
-function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;status.textContent='Caméra arrêtée.'}
+function stopCamera(){stopLiveAnalysis();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;status.textContent='Caméra arrêtée.'}
 document.getElementById('stop').onclick=stopCamera;
 function averageCenterColor(width,height){
  const size=Math.max(5,Math.min(25,Math.floor(Math.min(width,height)*.04)));
@@ -146,6 +146,33 @@ function colorLabel(r,g,b){
  if(hue<320)return light>.72?'Rose':'Magenta';
  return 'Rose / rouge';
 }
+let liveAnalysis=false,liveFrame=null,lastLiveRead=0;
+function stopLiveAnalysis(){
+ liveAnalysis=false;
+ if(liveFrame!==null)cancelAnimationFrame(liveFrame);
+ liveFrame=null;
+ const liveButton=document.getElementById('liveAnalyze');
+ if(liveButton)liveButton.textContent='Démarrer l’analyse en direct';
+}
+function liveAnalysisStep(timestamp){
+ if(!liveAnalysis)return;
+ if(video.videoWidth&&timestamp-lastLiveRead>=350){
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  ctx.drawImage(video,0,0,canvas.width,canvas.height);
+  const d=averageCenterColor(canvas.width,canvas.height);
+  showColor(d[0],d[1],d[2]);
+  lastLiveRead=timestamp;
+ }
+ liveFrame=requestAnimationFrame(liveAnalysisStep);
+}
+document.getElementById('liveAnalyze').onclick=()=>{
+ if(liveAnalysis){stopLiveAnalysis();status.textContent='Analyse en direct arrêtée.';return}
+ if(!stream||!video.videoWidth){status.textContent='Activez d’abord la caméra et autorisez son accès.';return}
+ liveAnalysis=true;
+ document.getElementById('liveAnalyze').textContent='Arrêter l’analyse en direct';
+ status.textContent='Analyse en direct active : placez une couleur dans le carré central.';
+ liveFrame=requestAnimationFrame(liveAnalysisStep);
+};
 document.getElementById('sample').onclick=()=>{
  if(!video.videoWidth){status.textContent='Activez la caméra ou choisissez une photo avant l’analyse.';return}
  canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);
