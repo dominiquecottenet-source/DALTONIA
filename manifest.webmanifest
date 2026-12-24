@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "DALTONIA — mieux identifier les couleurs",
+  "short_name": "DALTONIA",
+  "description": "Aide visuelle pour identifier les couleurs et composer des tenues.",
+  "lang": "fr-FR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f6f8",
+  "theme_color": "#153b50",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
