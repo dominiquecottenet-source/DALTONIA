@@ -126,6 +126,16 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 <h2>2. MODE HABILLEMENT — Composer une tenue</h2>
 <p class="hint">Créez votre tenue pièce par pièce. DALTONIA affiche les vêtements ensemble et vous aide à repérer les couleurs qui se distinguent ou risquent de se confondre.</p>
 <div class="notice"><strong>Comment faire :</strong> choisissez une couleur pour chaque vêtement, puis appuyez sur « Conseiller ma tenue ». Vous pouvez reprendre la dernière couleur analysée par la caméra.</div>
+<div class="field">
+<label for="stylePreference"><strong>Préférence de style pour les suggestions</strong></label>
+<select id="stylePreference" style="width:100%;padding:11px;border:1px solid #aab8bf;border-radius:10px;font:inherit;background:white">
+<option value="balanced">Équilibré — un peu de tout</option>
+<option value="classic">Classique — tons sobres et faciles à associer</option>
+<option value="soft">Doux — couleurs douces et discrètes</option>
+<option value="bold">Contrasté — couleurs plus affirmées</option>
+</select>
+<p class="hint">Ce choix influence l’ordre des propositions, sans imposer une tenue.</p>
+</div>
 <div class="wardrobe-grid">
 <div class="garment"><label for="topColor">Haut (chemise, polo, tee-shirt)</label><input type="color" id="topColor" value="#244a9b"><span id="topPreview" class="swatch"></span><p class="hint" id="topName">Bleu — #244A9B</p><button type="button" class="secondary use-camera" data-target="topColor">Utiliser la couleur caméra</button></div>
 <div class="garment"><label for="trouserColor">Pantalon / jupe</label><input type="color" id="trouserColor" value="#30343b"><span id="trouserPreview" class="swatch"></span><p class="hint" id="trouserName">Gris foncé — #30343B</p><button type="button" class="secondary use-camera" data-target="trouserColor">Utiliser la couleur caméra</button></div>
@@ -413,18 +423,20 @@ function updateClothing(){
   suggestions.textContent='Aucune association très proche détectée pour le moment. Les résultats restent indicatifs : vérifiez toujours votre tenue en lumière naturelle.';
  }else{
   const palette=[
-   {hex:'#17212B',name:'bleu nuit'},{hex:'#F4E8C1',name:'crème clair'},
-   {hex:'#B64035',name:'rouge brique'},{hex:'#176B55',name:'vert profond'},
-   {hex:'#E2A52B',name:'jaune doré'},{hex:'#604080',name:'violet'},
-   {hex:'#D889A6',name:'rose'},{hex:'#168C9B',name:'turquoise'},
-   {hex:'#8A6546',name:'marron'}
+   {hex:'#17212B',name:'bleu nuit',style:'classic'},{hex:'#F4E8C1',name:'crème clair',style:'classic'},
+   {hex:'#B64035',name:'rouge brique',style:'bold'},{hex:'#176B55',name:'vert profond',style:'classic'},
+   {hex:'#E2A52B',name:'jaune doré',style:'bold'},{hex:'#604080',name:'violet',style:'bold'},
+   {hex:'#D889A6',name:'rose',style:'soft'},{hex:'#168C9B',name:'turquoise',style:'soft'},
+   {hex:'#8A6546',name:'marron',style:'classic'}
   ];
+  const preference=document.getElementById('stylePreference').value;
+  const styleBonus={classic:preference==='classic'?8:0,soft:preference==='soft'?8:0,bold:preference==='bold'?8:0};
   [...new Set(weak.map(pair=>pair.j))].forEach(targetIndex=>{
    const targetId=wardrobeIds[targetIndex],targetName=labels[targetIndex];
    const others=colors.filter((_,index)=>index!==targetIndex);
    const ranked=palette
     .filter(candidate=>candidate.hex.toLowerCase()!==colors[targetIndex].toLowerCase())
-    .map(candidate=>({...candidate,score:Math.min(...others.map(other=>colorDifference(candidate.hex,other)))}))
+    .map(candidate=>({...candidate,score:Math.min(...others.map(other=>colorDifference(candidate.hex,other)))+(styleBonus[candidate.style]||0)}))
     .sort((a,b)=>b.score-a.score);
    if(!ranked.length)return;
    const item=document.createElement('div');item.className='suggestion-item';
