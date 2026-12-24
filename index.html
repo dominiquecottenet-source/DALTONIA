@@ -61,6 +61,22 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <p id="comparison" role="status" aria-live="polite">Votre aperçu de tenue s’actualise lorsque vous changez une couleur.</p>
 <p class="hint">Les conseils portent sur la distinction visuelle des couleurs, pas sur les tendances ou les règles de mode. Le rendu dépend de l’écran et de la lumière.</p>
 </section>
+<section class="card" id="vision-mode">
+<h2>3. Adapter l’affichage à mon daltonisme</h2>
+<p class="hint">Choisissez un type connu pour observer une simulation indicative des couleurs de votre tenue. Si vous ne connaissez pas votre type, laissez le choix correspondant.</p>
+<label for="visionType">Type de vision des couleurs</label>
+<select id="visionType" style="width:100%;padding:12px;border:1px solid #aab8bf;border-radius:10px;font:inherit;background:white">
+<option value="unknown">Je ne sais pas</option>
+<option value="protan">Protanopie (rouge)</option>
+<option value="deutan">Deutéranopie (vert)</option>
+<option value="tritan">Tritanopie (bleu-jaune)</option>
+</select>
+<div class="outfit" aria-label="Comparaison des couleurs simulées">
+<div id="simTop" class="outfit-piece">HAUT</div><div id="simJacket" class="outfit-piece">VESTE</div><div id="simBottom" class="outfit-piece">BAS</div><div id="simShoes" class="outfit-piece">CHAUSSURES</div>
+</div>
+<p id="visionExplanation" class="hint" role="status" aria-live="polite">Sélectionnez un type pour afficher une simulation de votre tenue.</p>
+<p class="notice"><strong>À savoir :</strong> cette simulation est simplifiée. Elle ne permet ni de déterminer votre type de daltonisme ni de reproduire exactement votre perception. Seul un examen adapté réalisé par un professionnel peut préciser votre type.</p>
+</section>
 <section class="card">
 <h2>À propos de la santé</h2>
 <p class="notice"><strong>Important :</strong> DALTONIA ne détecte pas le sang dans les urines ou les selles, ne réalise aucun diagnostic et ne peut pas exclure un problème médical. En cas de sang visible ou suspecté, ou de doute, demandez rapidement un avis à un professionnel de santé. Ne vous fiez pas à cette application pour décider si un symptôme est bénin.</p>
@@ -120,6 +136,35 @@ function colorDifference(a,b){
 }
 const wardrobeIds=['topColor','trouserColor','jacketColor','shoeColor'];
 let lastAnalyzedHex=null;
+function simulateColor(hex,type){
+ if(type==='unknown')return hex;
+ const rgb=hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255);
+ const lin=rgb.map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+ const matrices={
+  protan:[[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]],
+  deutan:[[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.011820,.042940,.968881]],
+  tritan:[[1.255528,-.076749,-.178779],[-.078411,.930809,.147602],[.004733,.691367,.303900]]
+ };
+ const m=matrices[type],out=m.map(row=>Math.max(0,Math.min(1,row.reduce((s,v,i)=>s+v*lin[i],0))));
+ return '#'+out.map(v=>{const s=255*(v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055);return Math.round(s).toString(16).padStart(2,'0')}).join('');
+}
+function updateVisionPreview(){
+ const type=document.getElementById('visionType').value;
+ const ids=['topColor','jacketColor','trouserColor','shoeColor'];
+ const previews=['simTop','simJacket','simBottom','simShoes'];
+ previews.forEach((id,i)=>{
+  const color=simulateColor(document.getElementById(ids[i]).value,type),el=document.getElementById(id);
+  el.style.background=color;el.style.color=luminance(color)>.42?'#17232b':'#fff';el.style.textShadow=luminance(color)>.42?'none':'0 1px 3px #000';
+ });
+ const explanations={
+  unknown:'Aucune simulation appliquée. Vous pouvez utiliser les autres fonctions de DALTONIA normalement.',
+  protan:'Simulation approximative d’une protanopie : perception du rouge modifiée.',
+  deutan:'Simulation approximative d’une deutéranopie : perception du vert modifiée.',
+  tritan:'Simulation approximative d’une tritanopie : perception du bleu et du jaune modifiée.'
+ };
+ document.getElementById('visionExplanation').textContent=explanations[type];
+}
+document.getElementById('visionType').addEventListener('change',updateVisionPreview);
 function updateClothing(){
  const colors=wardrobeIds.map(id=>document.getElementById(id).value);
  const previewIds=['topPreview','trouserPreview','jacketPreview','shoePreview'];
@@ -138,12 +183,13 @@ function updateClothing(){
  let advice=weak.length?'Attention : ces couleurs sont très proches et peuvent être difficiles à distinguer : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez de changer l’une des deux couleurs.':moderate.length?'Certaines associations ont une différence de couleur modérée : '+moderate.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Vérifiez-les à la lumière du jour.':'Les couleurs des pièces sont assez différentes selon cette comparaison. Vérifiez tout de même le rendu réel de la tenue.';
  document.getElementById('comparison').textContent=advice+' La comparaison utilise une différence colorimétrique générale (Lab). Elle ne simule pas encore votre type précis de daltonisme et ne remplace pas un essai en conditions réelles.';
 }
-wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',updateClothing));
+wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing()}));
 document.getElementById('compare').onclick=updateClothing;
 const originalShowColor=showColor;
 showColor=function(r,g,b){originalShowColor(r,g,b);lastAnalyzedHex=document.getElementById('hex').textContent.toLowerCase()};
 updateClothing();
+updateVisionPreview();
 </script>
 </body>
 </html>
