@@ -168,10 +168,11 @@ function updateVisionPreview(){
  };
  document.getElementById('visionExplanation').textContent=explanations[type];
 }
-document.getElementById('visionType').addEventListener('change',updateVisionPreview);
+document.getElementById('visionType').addEventListener('change',()=>{updateVisionPreview();updateClothing()});
 document.getElementById('strongMarkers').addEventListener('change',updateVisionPreview);
 function updateClothing(){
- const colors=wardrobeIds.map(id=>document.getElementById(id).value);
+ const selectedVision=document.getElementById('visionType').value;
+ const colors=wardrobeIds.map(id=>simulateColor(document.getElementById(id).value,selectedVision));
  const previewIds=['topPreview','trouserPreview','jacketPreview','shoePreview'];
  const nameIds=['topName','trouserName','jacketName','shoeName'];
  const garmentNames=['Haut','Pantalon / jupe','Veste / manteau','Chaussures'];
@@ -186,10 +187,10 @@ function updateClothing(){
  const weak=pairs.filter(p=>p.difference<10);
  const moderate=pairs.filter(p=>p.difference>=10&&p.difference<25);
  let advice=weak.length?'Attention : ces couleurs sont très proches et peuvent être difficiles à distinguer : '+weak.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Essayez de changer l’une des deux couleurs.':moderate.length?'Certaines associations ont une différence de couleur modérée : '+moderate.map(p=>labels[p.i]+' / '+labels[p.j]).join(', ')+'. Vérifiez-les à la lumière du jour.':'Les couleurs des pièces sont assez différentes selon cette comparaison. Vérifiez tout de même le rendu réel de la tenue.';
- document.getElementById('comparison').textContent=advice+' La comparaison utilise une différence colorimétrique générale (Lab). Elle ne simule pas encore votre type précis de daltonisme et ne remplace pas un essai en conditions réelles.';
+ document.getElementById('comparison').textContent=advice+' La comparaison colorimétrique (Lab) porte sur les couleurs simulées pour le type sélectionné. Cette simulation reste approximative et ne remplace pas un essai en conditions réelles.';
 }
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
-document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing()}));
+document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing();updateVisionPreview()}));
 document.getElementById('compare').onclick=updateClothing;
 const originalShowColor=showColor;
 showColor=function(r,g,b){originalShowColor(r,g,b);lastAnalyzedHex=document.getElementById('hex').textContent.toLowerCase()};
