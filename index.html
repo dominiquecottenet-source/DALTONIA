@@ -111,14 +111,36 @@ function showColor(r,g,b){
  document.getElementById('colorName').textContent=colorLabel(r,g,b);
 }
 function colorLabel(r,g,b){
- if(Math.max(r,g,b)-Math.min(r,g,b)<24)return (r+g+b)/3<85?'Gris très foncé ou noir':(r+g+b)/3>205?'Blanc ou gris clair':'Gris';
- if(r>g*1.35&&r>b*1.25)return 'Rouge / orangé';
- if(g>r*1.2&&g>b*1.15)return 'Vert';
- if(b>r*1.2&&b>g*1.12)return 'Bleu';
- if(r>190&&g>150&&b<130)return 'Jaune / doré';
- if(r>130&&b>130&&g<150)return 'Violet / magenta';
- if(r>150&&g>90&&b>80)return 'Rose / rouge clair';
- return 'Couleur intermédiaire';
+ const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;
+ const light=(max+min)/510;
+ if(delta<22){
+  if(max<48)return 'Noir';
+  if(light<.28)return 'Gris foncé';
+  if(light>.88)return 'Blanc';
+  if(light>.68)return 'Gris clair';
+  return 'Gris';
+ }
+ const sat=delta/(255-Math.abs(max+min-255));
+ let hue=0;
+ if(max===r)hue=60*(((g-b)/delta)%6);
+ else if(max===g)hue=60*((b-r)/delta+2);
+ else hue=60*((r-g)/delta+4);
+ if(hue<0)hue+=360;
+ if(light<.22 && hue>15 && hue<55)return 'Brun très foncé';
+ if(light<.42 && hue>15 && hue<55)return 'Marron';
+ if(sat<.28 && light<.72)return 'Teinte grisée';
+ if(hue<12||hue>=348)return light>.72?'Rose clair':'Rouge';
+ if(hue<28)return light>.72?'Pêche':'Rouge orangé';
+ if(hue<48)return light>.72?'Beige chaud':'Orange';
+ if(hue<68)return light>.72?'Jaune pâle':'Jaune';
+ if(hue<85)return 'Jaune-vert';
+ if(hue<155)return light<.35?'Vert foncé':'Vert';
+ if(hue<185)return 'Turquoise';
+ if(hue<215)return 'Cyan / bleu clair';
+ if(hue<255)return 'Bleu';
+ if(hue<285)return 'Violet';
+ if(hue<320)return light>.72?'Rose':'Magenta';
+ return 'Rose / rouge';
 }
 document.getElementById('sample').onclick=()=>{
  if(!video.videoWidth){status.textContent='Activez la caméra ou choisissez une photo avant l’analyse.';return}
