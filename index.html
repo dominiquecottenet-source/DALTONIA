@@ -53,10 +53,22 @@ button,.button{min-height:48px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #e6a23c;outline-offset:3px}
 @media(max-width:480px){main{padding:0 12px}.card{padding:16px}header{padding:22px 14px}header h1{font-size:1.9rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+#mainNavigation{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid #dbe5e9;box-shadow:0 2px 8px #153b5010;scrollbar-width:thin}
+#mainNavigation a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border-radius:999px;background:#e5eef2;color:#153b50;text-decoration:none;font-weight:700}
+#mainNavigation a:focus-visible{outline:4px solid #e6a23c;outline-offset:2px}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header><h1>DALTONIA</h1><p>Mieux identifier les couleurs au quotidien</p></header>
+<nav id="mainNavigation" aria-label="Navigation principale">
+<a href="#camera-section">Caméra</a>
+<a href="#wardrobe">Habillement</a>
+<a href="#vision-mode">Daltonisme</a>
+<a href="#accessibilityPanel">Accessibilité</a>
+</nav>
 <main>
 <section class="accessibility-panel" id="accessibilityPanel" aria-labelledby="accessibilityTitle">
 <h2 id="accessibilityTitle">Réglages d’accessibilité</h2>
@@ -68,7 +80,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </div>
 <p class="hint" id="accessibilityStatus" role="status" aria-live="polite">Réglages standards.</p>
 </section>
-<section class="card">
+<section class="card" id="camera-section">
 <h2>1. Identifier une couleur</h2>
 <p class="hint">Pointez la caméra vers une couleur ou choisissez une photo. Placez la couleur dans le carré au centre : DALTONIA analyse cette petite zone. L’identification est indicative : l’éclairage et l’écran peuvent modifier le résultat.</p>
 <button id="start">Activer la caméra</button>
