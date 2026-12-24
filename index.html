@@ -36,11 +36,38 @@ label{display:block;font-weight:600;margin:12px 0 6px}input[type=color]{width:70
 .outfit-piece.strong-marker{border:4px solid #111;outline:2px solid #fff;outline-offset:-7px;box-shadow:0 0 0 2px #111}
 @media(max-width:420px){.outfit{grid-template-columns:repeat(2,1fr)}}
 footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
+
+/* Réglages d’accessibilité */
+body.large-text{font-size:1.13rem}
+body.large-text .hint{font-size:1.08rem}
+body.high-contrast{background:#fff;color:#000}
+body.high-contrast .card{border:2px solid #000;box-shadow:none}
+body.high-contrast h2,body.high-contrast .hint{color:#111}
+body.high-contrast button.secondary{background:#fff;color:#000;border:2px solid #000}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.accessibility-panel{max-width:760px;margin:16px auto;padding:16px;background:#fff;border:2px solid #d5e0e5;border-radius:14px}
+.accessibility-options{display:flex;flex-wrap:wrap;gap:12px}
+.accessibility-options label{display:flex;align-items:center;gap:9px;margin:5px 10px 5px 0;font-weight:600}
+.accessibility-options input{width:22px;height:22px}
+button,.button{min-height:48px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #e6a23c;outline-offset:3px}
+@media(max-width:480px){main{padding:0 12px}.card{padding:16px}header{padding:22px 14px}header h1{font-size:1.9rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><h1>DALTONIA</h1><p>Mieux identifier les couleurs au quotidien</p></header>
 <main>
+<section class="accessibility-panel" id="accessibilityPanel" aria-labelledby="accessibilityTitle">
+<h2 id="accessibilityTitle">Réglages d’accessibilité</h2>
+<p class="hint">Adaptez l’affichage de DALTONIA à votre confort. Vos choix sont mémorisés sur cet appareil.</p>
+<div class="accessibility-options">
+<label><input type="checkbox" id="largeText"> Agrandir les textes</label>
+<label><input type="checkbox" id="highContrast"> Renforcer le contraste</label>
+<label><input type="checkbox" id="reduceMotion"> Réduire les animations</label>
+</div>
+<p class="hint" id="accessibilityStatus" role="status" aria-live="polite">Réglages standards.</p>
+</section>
 <section class="card">
 <h2>1. Identifier une couleur</h2>
 <p class="hint">Pointez la caméra vers une couleur ou choisissez une photo. Placez la couleur dans le carré au centre : DALTONIA analyse cette petite zone. L’identification est indicative : l’éclairage et l’écran peuvent modifier le résultat.</p>
@@ -402,6 +429,34 @@ const originalShowColor=showColor;
 showColor=function(r,g,b){originalShowColor(r,g,b);lastAnalyzedHex=document.getElementById('hex').textContent.toLowerCase()};
 updateClothing();
 updateVisionPreview();
+
+const accessibilitySettings=[
+ {id:'largeText',className:'large-text',label:'Textes agrandis'},
+ {id:'highContrast',className:'high-contrast',label:'Contraste renforcé'},
+ {id:'reduceMotion',className:'reduce-motion',label:'Animations réduites'}
+];
+const accessibilityKey='daltonia-accessibility-v1';
+function applyAccessibility(){
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(accessibilityKey)||'{}')||{}}catch(e){}
+ accessibilitySettings.forEach(setting=>{
+  const control=document.getElementById(setting.id);
+  if(!control)return;
+  if(typeof saved[setting.id]==='boolean')control.checked=saved[setting.id];
+  document.body.classList.toggle(setting.className,control.checked);
+  control.onchange=()=>{
+   document.body.classList.toggle(setting.className,control.checked);
+   const values={};
+   accessibilitySettings.forEach(item=>values[item.id]=document.getElementById(item.id).checked);
+   try{localStorage.setItem(accessibilityKey,JSON.stringify(values))}catch(e){}
+   const active=accessibilitySettings.filter(item=>document.getElementById(item.id).checked).map(item=>item.label);
+   document.getElementById('accessibilityStatus').textContent=active.length?'Activés : '+active.join(', ')+'.':'Réglages standards.';
+  };
+ });
+ const active=accessibilitySettings.filter(item=>document.getElementById(item.id).checked).map(item=>item.label);
+ document.getElementById('accessibilityStatus').textContent=active.length?'Activés : '+active.join(', ')+'.':'Réglages standards.';
+}
+applyAccessibility();
 </script>
 </body>
 </html>
