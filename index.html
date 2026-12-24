@@ -17,6 +17,11 @@ video,canvas{width:100%;max-height:340px;object-fit:contain;background:#e8eef1;b
 #swatch{width:76px;height:76px;border-radius:12px;border:1px solid #aab8bf;display:inline-block;vertical-align:middle;margin-right:12px;background:#ddd}
 .swatch{width:76px;height:76px;border-radius:12px;border:1px solid #aab8bf;display:inline-block}
 .result{display:flex;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px}
+.history-panel{margin-top:16px;padding:14px;border:1px solid #dbe5e9;border-radius:12px}
+.history-list{display:grid;gap:8px;margin:10px 0}
+.history-entry{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #e3eaed;border-radius:9px}
+.history-chip{width:38px;height:38px;border:1px solid #aab8bf;border-radius:8px;flex:0 0 auto}
+.history-entry button{margin-left:auto;padding:7px 10px;font-size:.85rem}
 label{display:block;font-weight:600;margin:12px 0 6px}input[type=color]{width:70px;height:44px;border:0;background:none;vertical-align:middle}
 .notice{background:#fff7e8;border-left:4px solid #d88a16;padding:12px;border-radius:8px}
 .wardrobe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
@@ -46,6 +51,17 @@ footer{text-align:center;color:#60737d;padding:22px;font-size:.9rem}
 <p class="hint" id="voiceStatus" role="status" aria-live="polite">Les annonces vocales sont désactivées.</p>
 <div class="result"><span id="swatch"></span><div><strong id="colorName">Aucune couleur analysée</strong><br><span id="hex" class="hint"></span></div></div>
 <p class="hint" id="cameraStatus" role="status">La caméra démarrera après votre autorisation.</p>
+<div class="history-panel">
+<strong>Historique des couleurs</strong>
+<p class="hint">Les 8 dernières couleurs différentes sont conservées sur cet appareil.</p>
+<div id="colorHistory" class="history-list"><p class="hint">Aucune couleur enregistrée pour le moment.</p></div>
+<label for="historyTarget">Réutiliser une couleur dans le mode habillement</label>
+<select id="historyTarget" style="width:100%;padding:10px;border:1px solid #aab8bf;border-radius:10px;font:inherit;background:white">
+<option value="topColor">Haut</option><option value="trouserColor">Pantalon / jupe</option><option value="jacketColor">Veste / manteau</option><option value="shoeColor">Chaussures</option>
+</select>
+<button id="applyHistory" class="secondary" type="button" disabled>Utiliser la couleur sélectionnée</button>
+<button id="clearHistory" class="secondary" type="button">Effacer l’historique</button>
+</div>
 </section>
 <section class="card" id="wardrobe">
 <h2>2. MODE HABILLEMENT — Composer une tenue</h2>
@@ -112,6 +128,8 @@ function averageCenterColor(width,height){
 }
 function showColor(r,g,b){
  const hex='#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+ lastAnalyzedHex=hex;
+ saveColorToHistory(hex,colorLabel(r,g,b));
  document.getElementById('swatch').style.background=hex;
  document.getElementById('hex').textContent=hex;
  const label=colorLabel(r,g,b);
@@ -149,6 +167,46 @@ document.getElementById('voiceToggle').onclick=()=>{
   voiceStatus.textContent='Les annonces vocales sont désactivées.';
  }
 }
+let colorHistory=[];
+try{const stored=JSON.parse(localStorage.getItem('daltonia-color-history-v1')||'[]');if(Array.isArray(stored))colorHistory=stored.filter(x=>x&&/^#[0-9A-F]{6}$/i.test(x.hex)&&typeof x.label==='string').slice(0,8)}catch(e){colorHistory=[]}
+function renderColorHistory(){
+ const list=document.getElementById('colorHistory'),apply=document.getElementById('applyHistory');
+ if(!list||!apply)return;
+ list.innerHTML='';
+ if(!colorHistory.length){list.innerHTML='<p class="hint">Aucune couleur enregistrée pour le moment.</p>';apply.disabled=true;return}
+ colorHistory.forEach((item,index)=>{
+  const row=document.createElement('div');row.className='history-entry';
+  const chip=document.createElement('span');chip.className='history-chip';chip.style.background=item.hex;
+  const desc=document.createElement('span');desc.textContent=item.label+' · '+item.hex;
+  const choose=document.createElement('button');choose.type='button';choose.className='secondary';choose.textContent='Sélectionner';choose.setAttribute('aria-label','Sélectionner '+item.label);
+  choose.onclick=()=>{document.querySelectorAll('.history-entry').forEach(el=>el.style.outline='');row.style.outline='2px solid #176b87';apply.dataset.index=String(index);apply.disabled=false};
+  row.append(chip,desc,choose);list.append(row);
+ });
+}
+function saveColorToHistory(hex,label){
+ colorHistory=colorHistory.filter(item=>item.hex!==hex);
+ colorHistory.unshift({hex,label});
+ colorHistory=colorHistory.slice(0,8);
+ try{localStorage.setItem('daltonia-color-history-v1',JSON.stringify(colorHistory))}catch(e){}
+ renderColorHistory();
+}
+document.getElementById('applyHistory').onclick=()=>{
+ const item=colorHistory[Number(document.getElementById('applyHistory').dataset.index)];
+ if(!item)return;
+ const target=document.getElementById('historyTarget').value;
+ const input=document.getElementById(target);
+ if(!input)return;
+ input.value=item.hex;input.dispatchEvent(new Event('input',{bubbles:true}));
+ if(typeof updateClothing==='function')updateClothing();
+ document.getElementById('saveStatus').textContent=item.label+' appliquée à '+document.getElementById('historyTarget').selectedOptions[0].text+'.';
+};
+document.getElementById('clearHistory').onclick=()=>{
+ colorHistory=[];
+ try{localStorage.removeItem('daltonia-color-history-v1')}catch(e){}
+ renderColorHistory();
+ document.getElementById('saveStatus').textContent='Historique des couleurs effacé.';
+};
+renderColorHistory();
 function colorLabel(r,g,b){
  const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;
  const light=(max+min)/510;
