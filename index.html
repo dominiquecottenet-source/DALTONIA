@@ -127,6 +127,12 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 <h2>2. MODE HABILLEMENT — Composer une tenue</h2>
 <p class="hint">Créez votre tenue pièce par pièce. DALTONIA affiche les vêtements ensemble et vous aide à repérer les couleurs qui se distinguent ou risquent de se confondre.</p>
 <div class="notice"><strong>Comment faire :</strong> choisissez une couleur pour chaque vêtement, puis appuyez sur « Conseiller ma tenue ». Vous pouvez reprendre la dernière couleur analysée par la caméra.</div>
+<div class="history-panel" id="styleAssistant" aria-labelledby="styleAssistantTitle">
+<strong id="styleAssistantTitle">Assistant vestimentaire DALTONIA</strong>
+<p class="hint">Un conseil automatique fondé sur les différences entre les couleurs choisies. Il ne juge pas votre style : vous gardez toujours le dernier mot.</p>
+<p id="styleAssistantSummary" role="status" aria-live="polite">Choisissez les couleurs de votre tenue pour recevoir un conseil.</p>
+<ul id="styleAssistantTips" class="hint"><li>Les conseils apparaîtront ici.</li></ul>
+</div>
 <div class="field">
 <label for="stylePreference"><strong>Préférence de style pour les suggestions</strong></label>
 <select id="stylePreference" style="width:100%;padding:11px;border:1px solid #aab8bf;border-radius:10px;font:inherit;background:white">
@@ -473,6 +479,43 @@ function updateClothing(){
   });
  }
 }
+
+function renderStyleAssistant(){
+ const ids=wardrobeIds;
+ const names=['haut','pantalon / jupe','veste / manteau','chaussures'];
+ const colors=ids.map(id=>simulateColor(document.getElementById(id).value,document.getElementById('visionType').value));
+ const pairs=[];
+ for(let i=0;i<colors.length;i++)for(let j=i+1;j<colors.length;j++)pairs.push({i,j,d:colorDifference(colors[i],colors[j])});
+ const close=pairs.filter(p=>p.d<10);
+ const medium=pairs.filter(p=>p.d>=10&&p.d<25);
+ const neutrals=colors.filter(hex=>{const lab=rgbToLab(hex);return lab[1]**2+lab[2]**2<260});
+ const preference=document.getElementById('stylePreference').value;
+ const summary=document.getElementById('styleAssistantSummary');
+ const tips=document.getElementById('styleAssistantTips');
+ if(!summary||!tips)return;
+ tips.innerHTML='';
+ const addTip=message=>{const li=document.createElement('li');li.textContent=message;tips.append(li)};
+ if(close.length){
+  summary.textContent='À vérifier : certaines pièces ont des couleurs très proches.';
+  close.forEach(p=>addTip('Le '+names[p.i]+' et le '+names[p.j]+' risquent de se confondre. Essayez une couleur plus claire, plus foncée ou plus différente.'));
+ }else if(medium.length){
+  summary.textContent='Tenue plutôt lisible, avec quelques associations à vérifier.';
+  medium.forEach(p=>addTip('Le '+names[p.i]+' et le '+names[p.j]+' ont une différence modérée. Vérifiez-les ensemble à la lumière du jour.'));
+ }else{
+  summary.textContent='Bonne distinction générale : les couleurs des pièces sont suffisamment différentes selon cette estimation.';
+  addTip('Les vêtements devraient être plus faciles à distinguer les uns des autres, sous réserve de la lumière et de votre perception.');
+ }
+ if(neutrals.length>=2)addTip('Votre tenue comporte plusieurs tons neutres : ils peuvent aider à équilibrer l’ensemble.');
+ else addTip('Pour une association facile, essayez d’ajouter une pièce neutre (bleu nuit, gris, beige ou noir).');
+ if(preference==='classic')addTip('Conseil classique : gardez une couleur dominante et privilégiez des tons sobres pour les autres pièces.');
+ if(preference==='soft')addTip('Conseil doux : privilégiez des teintes moins saturées et évitez de multiplier les couleurs très vives.');
+ if(preference==='bold')addTip('Conseil contrasté : gardez une pièce forte et associez-la à des couleurs bien distinctes.');
+ if(preference==='balanced')addTip('Conseil équilibré : une couleur principale, une couleur secondaire et une ou deux teintes neutres forment un bon point de départ.');
+ addTip('Cette analyse compare les couleurs numériques (Lab) ; elle ne mesure pas exactement votre perception et ne remplace pas un essayage.');
+}
+const originalUpdateClothing=updateClothing;
+updateClothing=function(){originalUpdateClothing();renderStyleAssistant()};
+
 wardrobeIds.forEach(id=>document.getElementById(id).addEventListener('input',()=>{updateClothing();updateVisionPreview()}));
 document.getElementById('stylePreference').addEventListener('change',updateClothing);
 document.querySelectorAll('.use-camera').forEach(button=>button.addEventListener('click',()=>{if(!lastAnalyzedHex){document.getElementById('comparison').textContent='Analysez d’abord une couleur avec la caméra ou une photo.';return}document.getElementById(button.dataset.target).value=lastAnalyzedHex;updateClothing();updateVisionPreview()}));
