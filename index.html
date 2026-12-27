@@ -68,6 +68,94 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
 </head>
 <body>
 <header><h1>DALTONIA</h1><p>Mieux identifier les couleurs au quotidien</p></header>
+
+<!-- DALTONIA_I18N_V1 : langue automatique et sélection manuelle -->
+<div id="daltonia-language-control" style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">
+  <label for="daltonia-language" style="display:inline-block;margin:0;color:white">Langue / Language</label>
+  <select id="daltonia-language" aria-label="Choisir la langue" style="min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #dbe5e9;font:inherit">
+    <option value="auto">Automatique / Auto</option>
+    <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+    <option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="nl">Nederlands</option>
+  </select>
+</div>
+<script>
+/* DALTONIA_I18N_V1 */
+(()=>{
+ const langs=['fr','en','es','de','it','pt','nl'];
+ const rows=[
+ ["Mieux identifier les couleurs au quotidien","Identify colors more easily every day","Identifica los colores más fácilmente cada día","Farben im Alltag leichter erkennen","Riconosci i colori più facilmente ogni giorno","Identifique as cores com mais facilidade todos os dias","Herken kleuren gemakkelijker in het dagelijks leven"],
+ ["Navigation principale","Main navigation","Navegación principal","Hauptnavigation","Navigazione principale","Navegação principal","Hoofdnavigatie"],
+ ["Caméra","Camera","Cámara","Kamera","Fotocamera","Câmara","Camera"],
+ ["Habillement","Clothing","Ropa","Kleidung","Abbigliamento","Vestuário","Kleding"],
+ ["Daltonisme","Color vision","Visión del color","Farbsehschwäche","Visione dei colori","Visão das cores","Kleurenzicht"],
+ ["Santé","Health","Salud","Gesundheit","Salute","Saúde","Gezondheid"],
+ ["Accessibilité","Accessibility","Accesibilidad","Barrierefreiheit","Accessibilità","Acessibilidade","Toegankelijkheid"],
+ ["Installer","Install","Instalar","Installieren","Installa","Instalar","Installeren"],
+ ["Installer DALTONIA sur mon téléphone","Install DALTONIA on my phone","Instalar DALTONIA en mi teléfono","DALTONIA auf meinem Telefon installieren","Installa DALTONIA sul mio telefono","Instalar DALTONIA no meu telemóvel","DALTONIA op mijn telefoon installeren"],
+ ["Réglages d’accessibilité","Accessibility settings","Ajustes de accesibilidad","Einstellungen zur Barrierefreiheit","Impostazioni di accessibilità","Definições de acessibilidade","Toegankelijkheidsinstellingen"],
+ ["Agrandir les textes","Enlarge text","Ampliar texto","Text vergrößern","Ingrandisci il testo","Aumentar o texto","Tekst vergroten"],
+ ["Renforcer le contraste","Increase contrast","Aumentar el contraste","Kontrast verstärken","Aumenta il contrasto","Aumentar o contraste","Contrast verhogen"],
+ ["Réduire les animations","Reduce animations","Reducir las animaciones","Animationen reduzieren","Riduci le animazioni","Reduzir animações","Animaties verminderen"],
+ ["1. Identifier une couleur","1. Identify a color","1. Identificar un color","1. Eine Farbe erkennen","1. Identificare un colore","1. Identificar uma cor","1. Een kleur herkennen"],
+ ["Activer la caméra","Start camera","Activar la cámara","Kamera aktivieren","Attiva la fotocamera","Ativar a câmara","Camera starten"],
+ ["Arrêter","Stop","Detener","Stoppen","Ferma","Parar","Stoppen"],
+ ["Choisir une photo","Choose a photo","Elegir una foto","Foto auswählen","Scegli una foto","Escolher uma fotografia","Kies een foto"],
+ ["Analyser la couleur au centre","Analyze the center color","Analizar el color del centro","Farbe in der Mitte analysieren","Analizza il colore al centro","Analisar a cor no centro","Kleur in het midden analyseren"],
+ ["Démarrer l’analyse en direct","Start live analysis","Iniciar el análisis en directo","Live-Analyse starten","Avvia analisi in diretta","Iniciar análise em direto","Live-analyse starten"],
+ ["Activer les annonces vocales","Enable voice announcements","Activar los avisos de voz","Sprachansagen aktivieren","Attiva gli annunci vocali","Ativar avisos por voz","Gesproken meldingen inschakelen"],
+ ["Historique des couleurs","Color history","Historial de colores","Farbverlauf","Cronologia dei colori","Histórico de cores","Kleurengeschiedenis"],
+ ["Utiliser la couleur sélectionnée","Use selected color","Usar el color seleccionado","Ausgewählte Farbe verwenden","Usa il colore selezionato","Usar a cor selecionada","Geselecteerde kleur gebruiken"],
+ ["Effacer l’historique","Clear history","Borrar el historial","Verlauf löschen","Cancella la cronologia","Apagar o histórico","Geschiedenis wissen"],
+ ["2. MODE HABILLEMENT — Composer une tenue","2. CLOTHING MODE — Create an outfit","2. MODO ROPA — Crear un conjunto","2. KLEIDUNGSMODUS — Outfit zusammenstellen","2. MODALITÀ ABBIGLIAMENTO — Crea un outfit","2. MODO DE VESTUÁRIO — Criar um conjunto","2. KLEDINGMODUS — Stel een outfit samen"],
+ ["Assistant vestimentaire DALTONIA","DALTONIA outfit assistant","Asistente de vestuario DALTONIA","DALTONIA-Outfit-Assistent","Assistente outfit DALTONIA","Assistente de vestuário DALTONIA","DALTONIA-kledingsassistent"],
+ ["Préférence de style pour les suggestions","Style preference for suggestions","Preferencia de estilo para sugerencias","Stilpräferenz für Vorschläge","Preferenza di stile per i suggerimenti","Preferência de estilo para sugestões","Stijlvoorkeur voor suggesties"],
+ ["Équilibré — un peu de tout","Balanced — a bit of everything","Equilibrado — un poco de todo","Ausgewogen — von allem etwas","Equilibrato — un po’ di tutto","Equilibrado — um pouco de tudo","Gebalanceerd — van alles wat"],
+ ["Classique — tons sobres et faciles à associer","Classic — understated, easy-to-match tones","Clásico — tonos discretos y fáciles de combinar","Klassisch — dezente, gut kombinierbare Töne","Classico — toni sobri e facili da abbinare","Clássico — tons discretos e fáceis de combinar","Klassiek — rustige, makkelijk te combineren tinten"],
+ ["Doux — couleurs douces et discrètes","Soft — gentle, subtle colors","Suave — colores suaves y discretos","Sanft — dezente, weiche Farben","Delicato — colori tenui e discreti","Suave — cores suaves e discretas","Zacht — zachte, subtiele kleuren"],
+ ["Contrasté — couleurs plus affirmées","Bold — stronger colors","Contrastado — colores más intensos","Kontrastreich — kräftigere Farben","Deciso — colori più marcati","Contrastante — cores mais fortes","Contrasterend — krachtigere kleuren"],
+ ["Conseiller ma tenue","Suggest an outfit","Aconsejar mi conjunto","Outfit empfehlen","Consiglia il mio outfit","Sugerir o meu conjunto","Geef outfitadvies"],
+ ["Mémoriser ma tenue sur cet appareil","Save my outfit on this device","Guardar mi conjunto en este dispositivo","Outfit auf diesem Gerät speichern","Memorizza il mio outfit su questo dispositivo","Guardar o meu conjunto neste dispositivo","Mijn outfit op dit apparaat opslaan"],
+ ["Retrouver ma tenue","Load my outfit","Recuperar mi conjunto","Outfit laden","Recupera il mio outfit","Recuperar o meu conjunto","Mijn outfit ophalen"],
+ ["Réinitialiser","Reset","Restablecer","Zurücksetzen","Reimposta","Repor","Resetten"],
+ ["Suggestions pour mieux distinguer les vêtements","Suggestions to distinguish clothes more easily","Sugerencias para distinguir mejor la ropa","Vorschläge zur besseren Unterscheidung von Kleidung","Suggerimenti per distinguere meglio i vestiti","Sugestões para distinguir melhor as peças de roupa","Suggesties om kleding beter te onderscheiden"],
+ ["3. Adapter l’affichage à mon daltonisme","3. Adapt the display to my color vision","3. Adaptar la visualización a mi daltonismo","3. Anzeige an meine Farbsehschwäche anpassen","3. Adattare la visualizzazione alla mia visione dei colori","3. Adaptar a visualização à minha visão das cores","3. Pas de weergave aan mijn kleurenzicht aan"],
+ ["Type de vision des couleurs","Type of color vision","Tipo de visión del color","Art der Farbsehschwäche","Tipo di visione dei colori","Tipo de visão das cores","Type kleurenzicht"],
+ ["Je ne sais pas","I don't know","No lo sé","Ich weiß es nicht","Non lo so","Não sei","Dat weet ik niet"],
+ ["Renforcer les contours des vêtements","Emphasize clothing outlines","Resaltar los contornos de la ropa","Kleiderkonturen verstärken","Rafforzare i contorni dei vestiti","Reforçar os contornos da roupa","Kledingcontouren versterken"],
+ ["Mode santé — repères visuels","Health mode — visual guidance","Modo salud — referencias visuales","Gesundheitsmodus — visuelle Orientierung","Modalità salute — riferimenti visivi","Modo de saúde — orientação visual","Gezondheidsmodus — visuele aanwijzingen"],
+ ["Préparer un échange avec un professionnel","Prepare to speak with a professional","Preparar una consulta con un profesional","Ein Gespräch mit medizinischem Fachpersonal vorbereiten","Preparare un colloquio con un professionista","Preparar uma conversa com um profissional","Een gesprek met een zorgverlener voorbereiden"],
+ ["Langue / Language","Language","Idioma","Sprache","Lingua","Idioma","Taal"]
+ ];
+ const dict={}; rows.forEach(row=>langs.forEach((lang,i)=>{(dict[lang]??={})[row[0]]=row[i]}));
+ const originals=new WeakMap();
+ const selector=document.getElementById('daltonia-language');
+ const saved=(()=>{try{return localStorage.getItem('daltonia-language-v1')||'auto'}catch(e){return 'auto'}})();
+ const browser=(navigator.language||'fr').slice(0,2).toLowerCase();
+ const supported=langs.includes(browser)?browser:'en';
+ function chosen(){return selector.value==='auto'?supported:selector.value}
+ function translate(){
+  const lang=chosen(), map=dict[lang]||dict.fr;
+  document.documentElement.lang=lang;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let node;
+  while(node=walker.nextNode()){
+   if(!originals.has(node)) originals.set(node,node.nodeValue);
+   const source=originals.get(node), trimmed=source.trim();
+   if(!trimmed)continue;
+   const translated=map[trimmed];
+   if(translated){const lead=source.match(/^\s*/)?.[0]||'',tail=source.match(/\s*$/)?.[0]||'';node.nodeValue=lead+translated+tail}
+   else node.nodeValue=source;
+  }
+  document.title=({fr:'DALTONIA — mieux voir les couleurs',en:'DALTONIA — see colors more clearly',es:'DALTONIA — identifica mejor los colores',de:'DALTONIA — Farben besser erkennen',it:'DALTONIA — riconosci meglio i colori',pt:'DALTONIA — identifique melhor as cores',nl:'DALTONIA — zie kleuren duidelijker'})[lang];
+  selector.setAttribute('aria-label',({fr:'Choisir la langue',en:'Choose language',es:'Elegir idioma',de:'Sprache wählen',it:'Scegli la lingua',pt:'Escolher idioma',nl:'Kies een taal'})[lang]);
+ }
+ selector.value=langs.includes(saved)?saved:'auto';
+ if(saved==='auto'||!langs.includes(saved))selector.value='auto';
+ selector.addEventListener('change',()=>{try{localStorage.setItem('daltonia-language-v1',selector.value)}catch(e){}translate()});
+ translate();
+})();
+</script>
+
 <nav id="mainNavigation" aria-label="Navigation principale">
 <a href="#camera-section">Caméra</a>
 <a href="#wardrobe">Habillement</a>
