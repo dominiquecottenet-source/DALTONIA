@@ -133,6 +133,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  const browserLanguages=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||'fr'];
  const supported=browserLanguages.map(value=>String(value).slice(0,2).toLowerCase()).find(value=>langs.includes(value))||'en';
  function chosen(){return selector.value==='auto'?supported:selector.value}
+ window.DALTONIA_LANGUAGE=chosen;
  function translate(){
   const lang=chosen(), map=dict[lang]||dict.fr;
   document.documentElement.lang=lang;
