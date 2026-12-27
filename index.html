@@ -317,34 +317,61 @@ function showColor(r,g,b){
  announceColor(label);
 }
 let voiceEnabled=false,lastSpokenLabel='',lastSpokenAt=0;
+function daltoniaLanguage(){return window.DALTONIA_LANGUAGE?window.DALTONIA_LANGUAGE():'fr'}
+const voiceLocales={fr:'fr-FR',en:'en-GB',es:'es-ES',de:'de-DE',it:'it-IT',pt:'pt-PT',nl:'nl-NL'};
+const voiceText={
+ fr:{estimated:'Couleur estimée : ',enabled:'Annonces vocales activées.',on:'Désactiver les annonces vocales',off:'Activer les annonces vocales',statusOn:'Annonces vocales activées. DALTONIA annoncera les changements de couleur.',statusOff:'Les annonces vocales sont désactivées.',unsupported:'Les annonces vocales ne sont pas prises en charge par ce navigateur.'},
+ en:{estimated:'Estimated color: ',enabled:'Voice announcements enabled.',on:'Turn off voice announcements',off:'Enable voice announcements',statusOn:'Voice announcements are on. DALTONIA will announce color changes.',statusOff:'Voice announcements are off.',unsupported:'Voice announcements are not supported by this browser.'},
+ es:{estimated:'Color estimado: ',enabled:'Avisos de voz activados.',on:'Desactivar avisos de voz',off:'Activar avisos de voz',statusOn:'Los avisos de voz están activados. DALTONIA anunciará los cambios de color.',statusOff:'Los avisos de voz están desactivados.',unsupported:'Este navegador no admite avisos de voz.'},
+ de:{estimated:'Geschätzte Farbe: ',enabled:'Sprachansagen aktiviert.',on:'Sprachansagen ausschalten',off:'Sprachansagen aktivieren',statusOn:'Sprachansagen sind aktiviert. DALTONIA meldet Farbänderungen.',statusOff:'Sprachansagen sind deaktiviert.',unsupported:'Dieser Browser unterstützt keine Sprachansagen.'},
+ it:{estimated:'Colore stimato: ',enabled:'Annunci vocali attivati.',on:'Disattiva annunci vocali',off:'Attiva annunci vocali',statusOn:'Gli annunci vocali sono attivi. DALTONIA annuncerà i cambiamenti di colore.',statusOff:'Gli annunci vocali sono disattivati.',unsupported:'Questo browser non supporta gli annunci vocali.'},
+ pt:{estimated:'Cor estimada: ',enabled:'Avisos por voz ativados.',on:'Desativar avisos por voz',off:'Ativar avisos por voz',statusOn:'Os avisos por voz estão ativos. DALTONIA anunciará as alterações de cor.',statusOff:'Os avisos por voz estão desativados.',unsupported:'Este navegador não suporta avisos por voz.'},
+ nl:{estimated:'Geschatte kleur: ',enabled:'Gesproken meldingen ingeschakeld.',on:'Gesproken meldingen uitschakelen',off:'Gesproken meldingen inschakelen',statusOn:'Gesproken meldingen zijn ingeschakeld. DALTONIA meldt kleurveranderingen.',statusOff:'Gesproken meldingen zijn uitgeschakeld.',unsupported:'Deze browser ondersteunt geen gesproken meldingen.'}
+};
+const colorWords={
+ 'Noir':['Black','Negro','Schwarz','Nero','Preto','Zwart'],'Gris foncé':['Dark gray','Gris oscuro','Dunkelgrau','Grigio scuro','Cinza-escuro','Donkergrijs'],
+ 'Gris clair':['Light gray','Gris claro','Hellgrau','Grigio chiaro','Cinza-claro','Lichtgrijs'],'Gris':['Gray','Gris','Grau','Grigio','Cinza','Grijs'],
+ 'Blanc':['White','Blanco','Weiß','Bianco','Branco','Wit'],'Rouge':['Red','Rojo','Rot','Rosso','Vermelho','Rood'],
+ 'Orange':['Orange','Naranja','Orange','Arancione','Laranja','Oranje'],'Jaune':['Yellow','Amarillo','Gelb','Giallo','Amarelo','Geel'],
+ 'Vert':['Green','Verde','Grün','Verde','Verde','Groen'],'Vert foncé':['Dark green','Verde oscuro','Dunkelgrün','Verde scuro','Verde-escuro','Donkergroen'],
+ 'Bleu':['Blue','Azul','Blau','Blu','Azul','Blauw'],'Bleu nuit':['Navy blue','Azul marino','Marineblau','Blu notte','Azul-marinho','Marineblauw'],
+ 'Violet':['Purple','Violeta','Violett','Viola','Roxo','Paars'],'Rose':['Pink','Rosa','Rosa','Rosa','Cor-de-rosa','Roze'],
+ 'Marron':['Brown','Marrón','Braun','Marrone','Castanho','Bruin'],'Turquoise':['Turquoise','Turquesa','Türkis','Turchese','Turquesa','Turkoois']
+};
+function localizedColorName(label){
+ const lang=daltoniaLanguage(),words=colorWords[label];
+ return lang==='fr'||!words?label:words[['en','es','de','it','pt','nl'].indexOf(lang)]||label;
+}
 function announceColor(label){
  if(!voiceEnabled||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
  const now=Date.now();
  if(label===lastSpokenLabel||now-lastSpokenAt<3500)return;
  lastSpokenLabel=label;lastSpokenAt=now;
  window.speechSynthesis.cancel();
- const message=new SpeechSynthesisUtterance('Couleur estimée : '+label);
- message.lang='fr-FR';message.rate=0.95;
+ const lang=daltoniaLanguage(),copy=voiceText[lang]||voiceText.fr;
+ const message=new SpeechSynthesisUtterance(copy.estimated+localizedColorName(label));
+ message.lang=voiceLocales[lang]||'fr-FR';message.rate=0.95;
  window.speechSynthesis.speak(message);
 }
 document.getElementById('voiceToggle').onclick=()=>{
  const voiceStatus=document.getElementById('voiceStatus');
  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
-  voiceStatus.textContent='Les annonces vocales ne sont pas prises en charge par ce navigateur.';
+  voiceStatus.textContent=(voiceText[daltoniaLanguage()]||voiceText.fr).unsupported;
   return;
  }
  voiceEnabled=!voiceEnabled;
  const button=document.getElementById('voiceToggle');
- button.textContent=voiceEnabled?'Désactiver les annonces vocales':'Activer les annonces vocales';
+ const copy=voiceText[daltoniaLanguage()]||voiceText.fr;
+ button.textContent=voiceEnabled?copy.on:copy.off;
  button.setAttribute('aria-pressed',String(voiceEnabled));
  if(voiceEnabled){
   lastSpokenLabel='';lastSpokenAt=0;
-  voiceStatus.textContent='Annonces vocales activées. DALTONIA annoncera les changements de couleur.';
-  const welcome=new SpeechSynthesisUtterance('Annonces vocales activées.');
-  welcome.lang='fr-FR';window.speechSynthesis.cancel();window.speechSynthesis.speak(welcome);
+  voiceStatus.textContent=copy.statusOn;
+  const welcome=new SpeechSynthesisUtterance(copy.enabled);
+  welcome.lang=voiceLocales[daltoniaLanguage()]||'fr-FR';window.speechSynthesis.cancel();window.speechSynthesis.speak(welcome);
  }else{
   window.speechSynthesis.cancel();
-  voiceStatus.textContent='Les annonces vocales sont désactivées.';
+  voiceStatus.textContent=copy.statusOff;
  }
 }
 let colorHistory=[];
