@@ -130,8 +130,8 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  const originals=new WeakMap();
  const selector=document.getElementById('daltonia-language');
  const saved=(()=>{try{return localStorage.getItem('daltonia-language-v1')||'auto'}catch(e){return 'auto'}})();
- const browser=(navigator.language||'fr').slice(0,2).toLowerCase();
- const supported=langs.includes(browser)?browser:'en';
+ const browserLanguages=Array.isArray(navigator.languages)&&navigator.languages.length?navigator.languages:[navigator.language||'fr'];
+ const supported=browserLanguages.map(value=>String(value).slice(0,2).toLowerCase()).find(value=>langs.includes(value))||'en';
  function chosen(){return selector.value==='auto'?supported:selector.value}
  function translate(){
   const lang=chosen(), map=dict[lang]||dict.fr;
