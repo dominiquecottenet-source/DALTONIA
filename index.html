@@ -152,7 +152,7 @@ html{scroll-behavior:smooth;scroll-padding-top:76px}
  selector.value=langs.includes(saved)?saved:'auto';
  if(saved==='auto'||!langs.includes(saved))selector.value='auto';
  selector.addEventListener('change',()=>{try{localStorage.setItem('daltonia-language-v1',selector.value)}catch(e){}translate()});
- translate();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',translate,{once:true});else translate();
 })();
 </script>
 
